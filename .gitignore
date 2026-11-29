@@ -1,0 +1,16 @@
+# Local browser profiles & runtime caches
+chrome-profile/
+chrome-profile-ext/
+edge-profile/
+
+# Personal usage records, subscriptions & generated reports
+data/manual_records.json
+data/subscriptions.json
+reports/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.log
+*.lnk
+*.zip
