@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Token 消耗统计中心</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">✦</div>
+        <div>
+          <div class="brand-title-row">
+            <h1>AI Token 消耗统计中心</h1>
+            <span class="live-chip"><span class="pulse-dot"></span>TELEMETRY LIVE</span>
+          </div>
+          <p class="subtitle" id="lastUpdated">正在扫描本地 AI 工具日志...</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="btnBriefing">📋 每日简报</button>
+        <button class="btn btn-ghost" id="btnSubs">👑 会员与额度</button>
+        <button class="btn btn-ghost" id="btnAddManual">+ 记一笔 / 导入</button>
+        <button class="btn btn-ghost" id="btnRescan">↻ 重新扫描</button>
+        <button class="btn btn-ghost" id="btnExportCsv">⬇ 导出 CSV</button>
+        <button class="btn btn-ghost" id="btnPricing">⚙ 准确单价</button>
+        <button class="btn btn-icon" id="btnTheme" title="切换浅色/深色主题">🌙</button>
+      </div>
+    </header>
+
+    <section class="filter-bar">
+      <div class="segmented" id="rangeFilter">
+        <button class="seg-btn" data-range="today">今日</button>
+        <button class="seg-btn" data-range="7d">近 7 天</button>
+        <button class="seg-btn" data-range="30d">近 30 天</button>
+        <button class="seg-btn active" data-range="all">全部时间</button>
+      </div>
+      <div class="filter-right">
+        <select id="sourceSelect" class="input-control">
+          <option value="all">全部 AI 来源</option>
+        </select>
+        <input id="searchInput" class="input-control" type="text" placeholder="搜索模型 / 项目 / 来源..." />
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="card kpi-card accent-blue">
+        <div class="kpi-label">总 Token 消耗</div>
+        <div class="kpi-value" id="kpiTotalTokens">0</div>
+        <div class="kpi-sub" id="kpiTokenSplit">输入 0 · 输出 0 · 缓存 0</div>
+      </div>
+      <div class="card kpi-card accent-emerald">
+        <div class="kpi-label">预估总费用</div>
+        <div class="kpi-value" id="kpiTotalCost">¥0.00</div>
+        <div class="kpi-sub" id="kpiTotalUsd">$0.0000 USD</div>
+      </div>
+      <div class="card kpi-card accent-purple">
+        <div class="kpi-label">今日消耗</div>
+        <div class="kpi-value" id="kpiTodayTokens">0</div>
+        <div class="kpi-sub" id="kpiTodayCost">今日预估 ¥0.00 ($0.00)</div>
+      </div>
+      <div class="card kpi-card accent-amber">
+        <div class="kpi-label">统计覆盖</div>
+        <div class="kpi-value" id="kpiRecordCount">0 条</div>
+        <div class="kpi-sub" id="kpiCoverage">0 个来源 · 0 个模型</div>
+      </div>
+    </section>
+
+    <section class="quota-subs-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>日额度与周额度监控</h2>
+          <button class="btn-link" id="btnEditQuota">调整额度阈值</button>
+        </div>
+        <div class="quota-bars" id="quotaBars"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>已开通的 AI 会员</h2>
+          <span class="hint" id="subsSummaryHint">折合月费 ¥0.00</span>
+        </div>
+        <div class="subs-list" id="subsList"></div>
+      </div>
+    </section>
+
+    <section class="card sources-card">
+      <div class="card-header">
+        <h2>本地数据源扫描状态</h2>
+        <span class="hint">自动识别 Claude Code、Codex CLI、Gemini CLI、Antigravity、WorkBuddy、DeepSeek Harness、Cline、Roo Code、Cursor 与手动账单</span>
+      </div>
+      <div class="sources-grid" id="sourcesGrid"></div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="card chart-card wide">
+        <div class="card-header">
+          <h2>每日 Token 消耗趋势</h2>
+          <div class="legend">
+            <span class="dot dot-in"></span>输入
+            <span class="dot dot-out"></span>输出
+            <span class="dot dot-cache"></span>缓存
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="dailyChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="card-header">
+          <h2>AI 工具来源占比</h2>
+          <span class="hint">按总 Token</span>
+        </div>
+        <div class="donut-layout">
+          <div class="canvas-wrap small">
+            <canvas id="sourceChart"></canvas>
+          </div>
+          <div class="donut-legend" id="sourceLegend"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>各模型消耗排行</h2>
+        <span class="hint">含预估费用（按配置单价计算）</span>
+      </div>
+      <div class="model-bars" id="modelBars"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>消耗明细记录（最近 500 条）</h2>
+        <span class="hint" id="tableCountHint">共 0 条</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>来源</th>
+              <th>模型</th>
+              <th>项目 / 备注</th>
+              <th class="num">输入</th>
+              <th class="num">输出</th>
+              <th class="num">缓存</th>
+              <th class="num">总计</th>
+              <th class="num">预估费用</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- 手动添加 / 导入账单弹窗 -->
+  <div class="modal-backdrop hidden" id="manualModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>手动记一笔 / 批量导入账单</h3>
+        <button class="btn-close" data-close="manualModal">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="singleTab">单条录入</button>
+        <button class="tab-btn" data-tab="importTab">CSV / JSON 批量导入</button>
+      </div>
+      <div class="tab-panel" id="singleTab">
+        <form id="manualForm" class="form-grid">
+          <label>
+            <span>AI 来源</span>
+            <input name="source" list="sourcePresets" value="OpenAI API" required />
+            <datalist id="sourcePresets">
+              <option value="OpenAI API"></option>
+              <option value="Anthropic API"></option>
+              <option value="Gemini API"></option>
+              <option value="DeepSeek API"></option>
+              <option value="Cursor"></option>
+              <option value="Claude Code"></option>
+              <option value="手动录入"></option>
+            </datalist>
+          </label>
+          <label>
+            <span>模型名称</span>
+            <input name="model" list="modelPresets" value="gpt-4o" required />
+            <datalist id="modelPresets">
+              <option value="claude-sonnet-4"></option>
+              <option value="claude-3-7-sonnet"></option>
+              <option value="gpt-4o"></option>
+              <option value="gpt-4.1"></option>
+              <option value="o4-mini"></option>
+              <option value="gemini-2.5-pro"></option>
+              <option value="gemini-2.5-flash"></option>
+              <option value="deepseek-chat"></option>
+              <option value="deepseek-reasoner"></option>
+            </datalist>
+          </label>
+          <label>
+            <span>输入 Tokens</span>
+            <input name="input_tokens" type="number" min="0" value="10000" required />
+          </label>
+          <label>
+            <span>输出 Tokens</span>
+            <input name="output_tokens" type="number" min="0" value="3000" required />
+          </label>
+          <label>
+            <span>缓存读取 Tokens</span>
+            <input name="cache_read" type="number" min="0" value="0" />
+          </label>
+          <label>
+            <span>缓存写入 Tokens</span>
+            <input name="cache_write" type="number" min="0" value="0" />
+          </label>
+          <label>
+            <span>时间</span>
+            <input name="timestamp" type="datetime-local" id="manualTimestamp" />
+          </label>
+          <label>
+            <span>项目 / 备注</span>
+            <input name="note" type="text" placeholder="可选，如：代码重构" />
+          </label>
+          <div class="form-actions full">
+            <button type="button" class="btn btn-ghost" data-close="manualModal">取消</button>
+            <button type="submit" class="btn btn-primary">保存记录</button>
+          </div>
+        </form>
+      </div>
+      <div class="tab-panel hidden" id="importTab">
+        <p class="hint" style="margin-bottom: 10px;">
+          支持选择 CSV 或 JSON 文件。CSV 表头支持：<code>source,model,input_tokens,output_tokens,cache_read,cache_write,timestamp,note</code>（也兼容 <code>prompt_tokens / completion_tokens / date</code> 等常见列名）。
+        </p>
+        <input type="file" id="importFile" accept=".csv,.json,.txt" class="input-control" style="width:100%; margin-bottom: 12px;" />
+        <div id="importPreview" class="import-preview">尚未选择文件</div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" data-close="manualModal">取消</button>
+          <button type="button" class="btn btn-primary" id="btnConfirmImport" disabled>确认导入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 价格与汇率设置弹窗 -->
+  <div class="modal-backdrop hidden" id="pricingModal">
+    <div class="modal wide-modal">
+      <div class="modal-header">
+        <h3>模型定价与汇率配置（美元 / 百万 Token）</h3>
+        <button class="btn-close" data-close="pricingModal">✕</button>
+      </div>
+      <div class="rate-row">
+        <label>
+          <span>美元兑人民币汇率 (USD → CNY)：</span>
+          <input type="number" step="0.01" id="usdToCnyInput" class="input-control" style="width:110px;" />
+        </label>
+        <span class="hint">修改后立即重新计算所有历史与当前费用</span>
+      </div>
+      <div class="pricing-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>匹配关键字</th>
+              <th>显示名称</th>
+              <th class="num">输入 ($/1M)</th>
+              <th class="num">输出 ($/1M)</th>
+              <th class="num">缓存读 ($/1M)</th>
+              <th class="num">缓存写 ($/1M)</th>
+            </tr>
+          </thead>
+          <tbody id="pricingBody"></tbody>
+        </table>
+      </div>
+      <div class="form-actions" style="margin-top: 14px; justify-content: space-between;">
+        <button type="button" class="btn btn-ghost" id="btnAddModelRow">+ 新增模型单价</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-ghost" data-close="pricingModal">取消</button>
+          <button type="button" class="btn btn-primary" id="btnSavePricing">保存配置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 会员与日/周额度设置弹窗 -->
+  <div class="modal-backdrop hidden" id="subsModal">
+    <div class="modal wide-modal">
+      <div class="modal-header">
+        <h3>AI 会员订阅 & 日/周额度设置</h3>
+        <button class="btn-close" data-close="subsModal">✕</button>
+      </div>
+      <div class="quota-inputs-grid">
+        <label><span>日费用额度 (¥/天)</span><input type="number" step="1" id="dailyBudgetInput" class="input-control" /></label>
+        <label><span>周费用额度 (¥/周)</span><input type="number" step="1" id="weeklyBudgetInput" class="input-control" /></label>
+        <label><span>日 Token 额度</span><input type="number" step="100000" id="dailyTokenInput" class="input-control" /></label>
+        <label><span>周 Token 额度</span><input type="number" step="1000000" id="weeklyTokenInput" class="input-control" /></label>
+      </div>
+      <div class="pricing-table-wrap" style="margin-top:12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>平台</th>
+              <th>开通的会员等级</th>
+              <th>周期</th>
+              <th class="num">价格 (¥)</th>
+              <th>日额度说明</th>
+              <th>周额度说明</th>
+              <th>续费/到期日</th>
+              <th>状态</th>
+              <th>删</th>
+            </tr>
+          </thead>
+          <tbody id="subsEditBody"></tbody>
+        </table>
+      </div>
+      <div class="form-actions" style="margin-top: 14px; justify-content: space-between;">
+        <button type="button" class="btn btn-ghost" id="btnAddSubRow">+ 添加会员</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-ghost" data-close="subsModal">取消</button>
+          <button type="button" class="btn btn-primary" id="btnSaveSubs">保存设置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 每日消耗简报弹窗 -->
+  <div class="modal-backdrop hidden" id="briefingModal">
+    <div class="modal wide-modal">
+      <div class="modal-header">
+        <h3>📋 每日消耗简报</h3>
+        <button class="btn-close" data-close="briefingModal">✕</button>
+      </div>
+      <div class="rate-row">
+        <label style="display:flex; align-items:center; gap:8px;">
+          <span>选择日期：</span>
+          <input type="date" id="briefingDate" class="input-control" />
+          <button type="button" class="btn btn-ghost" id="btnLoadBriefing">生成简报</button>
+        </label>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-ghost" id="btnCopyBriefing">复制 Markdown</button>
+          <button type="button" class="btn btn-primary" id="btnSaveBriefing">保存到本地报告</button>
+        </div>
+      </div>
+      <pre class="briefing-box" id="briefingContent">正在生成每日消耗简报...</pre>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
