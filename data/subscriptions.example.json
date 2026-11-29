@@ -1,0 +1,32 @@
+{
+  "daily_budget_cny": 50.0,
+  "weekly_budget_cny": 300.0,
+  "daily_token_limit": 20000000,
+  "weekly_token_limit": 100000000,
+  "subscriptions": [
+    {
+      "id": "sub-example-openai",
+      "platform": "OpenAI / Codex CLI",
+      "plan": "ChatGPT Plus",
+      "billing_cycle": "月付",
+      "price_cny": 145.0,
+      "daily_quota": "5小时窗口实时读取",
+      "weekly_quota": "7天周额度实时读取",
+      "renew_date": "自动续费",
+      "status": "active",
+      "note": "示例配置，可在看板右上角「会员与额度」自由编辑"
+    },
+    {
+      "id": "sub-example-claude",
+      "platform": "Anthropic / Claude Code",
+      "plan": "Claude Pro",
+      "billing_cycle": "月付",
+      "price_cny": 145.0,
+      "daily_quota": "按会员窗口限制",
+      "weekly_quota": "按会员周额度",
+      "renew_date": "自动续费",
+      "status": "inactive",
+      "note": "示例配置"
+    }
+  ]
+}
